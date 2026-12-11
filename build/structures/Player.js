@@ -761,6 +761,7 @@ class Player extends EventEmitter {
      * @throws {TypeError} If no `newNode` is provided.
      * @throws {Error} If `newNode` provided is not connected.
      * @throws {Error} If `newNode` provided is same as the Player's current Node.
+     * @throws {Error} If the move fails after the destination setup has started, the player's playing flag will be set to false.
      */
     async moveTo(newNode) {
         if (!newNode) throw new TypeError("You must provide a node to move to.");
@@ -768,6 +769,7 @@ class Player extends EventEmitter {
         if (this.node === newNode) throw new Error("Player is already connected to this node.");
 
         this.migrating = true;
+        let destinationSetupStarted = false;
 
         try {
             const oldNode = this.node;
@@ -792,6 +794,7 @@ class Player extends EventEmitter {
             }
 
             this.node = newNode;
+            destinationSetupStarted = true;
 
             await this.node.rest.updatePlayer({
                 guildId: this.guildId,
@@ -814,6 +817,9 @@ class Player extends EventEmitter {
                     }
                 });
             }
+        } catch (error) {
+            if (destinationSetupStarted) this.playing = false;
+            throw error; 
         } finally {
             this.migrating = false;
         }
