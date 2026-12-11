@@ -777,14 +777,22 @@ class Node {
 
   disconnect() {
     if (!this.connected) return;
-    this.riffy.players.forEach((player) => { if (player.node == this) { this.riffy.bestNode() ? player.moveTo(this.riffy.bestNode()) : true } });
-    this.ws.close(1000, "destroy");
-    this.ws?.removeAllListeners();
+
+    const ws = this.ws;
     this.ws = null;
-    // Allowing to connect back.
-    // this.riffy.nodeMap.delete(this.name);
-    this.riffy.emit("nodeDisconnect", this);
     this.connected = false;
+
+    // This method owns the disconnect; don't also run the WS close handler.
+    ws?.removeAllListeners();
+    ws?.close(1000, "destroy");
+    this.riffy.emit("nodeDisconnect", this);
+
+    void this.riffy.migrate(this).catch((error) => {
+      this.riffy.emit(
+        "debug",
+        `Failed to migrate players after disconnecting ${this.name}: ${error.message}`
+      );
+    });
   }
 
   get penalties() {
