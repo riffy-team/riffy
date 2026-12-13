@@ -16,7 +16,7 @@ class Rest {
     this.sessionId = sessionId;
   }
 
-  async makeRequest(method, endpoint, body = null, includeHeaders = false, retryCount = 0) {
+  async makeRequest(method, endpoint, body = null, includeHeaders = false, retryCount = 0, throwOnHttpError = false) {
     const headers = {
       "Content-Type": "application/json",
       Authorization: this.password,
@@ -53,6 +53,15 @@ class Rest {
       }(${response.statusText}) \n Response(body): ${JSON.stringify(await data)} \n Headers: ${nodeUtil.inspect(response.headers)
       }`
     );
+
+    if (throwOnHttpError && !response.ok) {
+      const error = new Error(
+          data?.message || `Lavalink request failed: HTTP ${response.status}`
+      );
+      error.status = response.status;
+      error.statusText = response.statusText;
+      throw error;
+    }
 
     return includeHeaders === true ? {
       data,
@@ -100,7 +109,10 @@ class Rest {
     return this.makeRequest(
       "PATCH",
       `/${this.version}/sessions/${this.sessionId}/players/${options.guildId}?noReplace=false`,
-      requestBody
+      requestBody,
+      false,
+      0,
+      options.throwOnHttpError === true
     );
   }
 

@@ -156,6 +156,10 @@ export interface RestOptions {
 interface playerUpdateOptions {
     guildId: string;
     data: any;
+    /**
+    * @default false 
+    */
+    throwOnHttpError?: boolean;
 }
 
 export interface RestResponse {
@@ -172,7 +176,7 @@ export declare class Rest {
     public calls: number;
 
     public setSessionId(sessionId: string): void;
-    public makeRequest(method: string, endpoint: string, body?: any, includeHeaders?: boolean, retryCount?: number): Promise<RestResponse | { data: RestResponse, headers: any } | null>;
+    public makeRequest(method: string, endpoint: string, body?: any, includeHeaders?: boolean, retryCount?: number, throwOnHttpError?: boolean): Promise<RestResponse | { data: RestResponse, headers: any } | null>;
     public getPlayers(): Promise<RestPlayer[] | null>;
     public updatePlayer(options: playerUpdateOptions): Promise<RestPlayer | null>;
     public destroyPlayer(guildId: string): Promise<null>;

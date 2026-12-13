@@ -798,6 +798,7 @@ class Player extends EventEmitter {
 
             await this.node.rest.updatePlayer({
                 guildId: this.guildId,
+                throwOnHttpError: true,
                 data: {
                     voice: state.voice
                 }
@@ -806,6 +807,7 @@ class Player extends EventEmitter {
             if (state.track) {
                 await this.node.rest.updatePlayer({
                     guildId: this.guildId,
+                    throwOnHttpError: true,
                     data: {
                         track: {
                             encoded: state.track.track,
