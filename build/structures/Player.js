@@ -786,6 +786,7 @@ class Player extends EventEmitter {
                     token: this.connection.voice.token,
                     endpoint: this.connection.voice.endpoint,
                     sessionId: this.connection.voice.sessionId,
+                    channelId: this.connection.voiceChannel
                 }
             };
 
