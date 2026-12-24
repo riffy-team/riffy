@@ -8,6 +8,9 @@ const { autoPlay } = require("../build/functions/autoPlay");
 //     console.log(x)
 // })
 
-autoPlay("https://music.apple.com/us/song/believers/1565810664", "apple-music").then(x => {
-    console.log(x)
-})
+autoPlay(
+  "https://music.apple.com/us/song/believers/1565810664",
+  "apple-music",
+).then((x) => {
+  console.log(x);
+});

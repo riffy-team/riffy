@@ -1,10 +1,10 @@
 class Plugin {
-    constructor(name) {
-        this.name = name;
-    }
+  constructor(name) {
+    this.name = name;
+  }
 
-    load(riffy) { }
-    unload(riffy) { }
+  load(riffy) {}
+  unload(riffy) {}
 }
 
 module.exports = { Plugin };
