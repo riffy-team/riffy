@@ -9,7 +9,7 @@ class Node {
    * @param {import("..").LavalinkNode} node
    */
   constructor(riffy, node, options) {
-    this.riffy = riffy
+    this.riffy = riffy;
     this.name = node.name || node.host;
     this.host = node.host || "localhost";
     this.port = node.port || 2333;
@@ -20,9 +20,9 @@ class Node {
     this.rest = new Rest(riffy, this);
     Object.defineProperty(this, "options", {
       get() {
-        return options
-      }
-    })
+        return options;
+      },
+    });
 
     if (options.restVersion === "v4") {
       this.wsUrl = `ws${this.secure ? "s" : ""}://${this.host}:${this.port}/v4/websocket`;
@@ -91,7 +91,6 @@ class Node {
     this.lastStats = Date.now();
   }
 
-
   lyrics = {
     /**
      * Checks if the node has all the required plugins available.
@@ -101,16 +100,18 @@ class Node {
      * @throws {RangeError} If the plugins are missing and node is disconnected..
      */
     checkAvailable: async (eitherOne = true, ...plugins) => {
-      if (!this.sessionId || !this.connected) throw new Error(`Node (${this.name}) is not Ready/Connected.`)
-      if (!plugins.length) plugins = ["lavalyrics-plugin", "java-lyrics-plugin", "lyrics"];
+      if (!this.sessionId || !this.connected)
+        throw new Error(`Node (${this.name}) is not Ready/Connected.`);
+      if (!plugins.length)
+        plugins = ["lavalyrics-plugin", "java-lyrics-plugin", "lyrics"];
 
       const missingPlugins = [];
 
       plugins.forEach((plugin) => {
-        const p = this.info?.plugins?.find((p) => p.name === plugin)
+        const p = this.info?.plugins?.find((p) => p.name === plugin);
 
         if (!p) {
-          missingPlugins.push(plugin)
+          missingPlugins.push(plugin);
           return false;
         }
 
@@ -120,12 +121,16 @@ class Node {
       const AllPluginsMissing = missingPlugins.length === plugins.length;
 
       if (eitherOne && AllPluginsMissing) {
-        throw new RangeError(`Node (${this.name}) is missing plugins: ${missingPlugins.join(", ")} (required for Lyrics)`)
+        throw new RangeError(
+          `Node (${this.name}) is missing plugins: ${missingPlugins.join(", ")} (required for Lyrics)`,
+        );
       } else if (!eitherOne && missingPlugins.length) {
-        throw new RangeError(`Node (${this.name}) is missing plugins: ${missingPlugins.join(", ")} (required for Lyrics)`)
+        throw new RangeError(
+          `Node (${this.name}) is missing plugins: ${missingPlugins.join(", ")} (required for Lyrics)`,
+        );
       }
 
-      return true
+      return true;
     },
 
     /**
@@ -137,12 +142,25 @@ class Node {
      * @throws {TypeError} If `trackOrEncodedTrackStr` is not a `Track` or `string`.
      */
     get: async (trackOrEncodedTrackStr, skipTrackSource = false) => {
-      if (!(await this.lyrics.checkAvailable(false, "lavalyrics-plugin"))) return null;
-      if (!(trackOrEncodedTrackStr instanceof Track) && typeof trackOrEncodedTrackStr !== "string") throw new TypeError(`Expected \`Track\` or \`string\` for \`trackOrEncodedTrackStr\` in "lyrics.get" but got \`${typeof trackOrEncodedTrackStr}\``)
+      if (!(await this.lyrics.checkAvailable(false, "lavalyrics-plugin")))
+        return null;
+      if (
+        !(trackOrEncodedTrackStr instanceof Track) &&
+        typeof trackOrEncodedTrackStr !== "string"
+      )
+        throw new TypeError(
+          `Expected \`Track\` or \`string\` for \`trackOrEncodedTrackStr\` in "lyrics.get" but got \`${typeof trackOrEncodedTrackStr}\``,
+        );
 
-      let encodedTrackStr = typeof trackOrEncodedTrackStr === "string" ? trackOrEncodedTrackStr : trackOrEncodedTrackStr.track;
+      let encodedTrackStr =
+        typeof trackOrEncodedTrackStr === "string"
+          ? trackOrEncodedTrackStr
+          : trackOrEncodedTrackStr.track;
 
-      return await this.rest.makeRequest("GET", `/v4/lyrics?skipTrackSource=${skipTrackSource}&track=${encodedTrackStr}`);
+      return await this.rest.makeRequest(
+        "GET",
+        `/v4/lyrics?skipTrackSource=${skipTrackSource}&track=${encodedTrackStr}`,
+      );
     },
 
     /** @description fetches Lyrics for Currently playing Track
@@ -151,23 +169,28 @@ class Node {
      * @param {string} [plugin] The Plugin to use(**Only required if you have too many known (i.e java-lyrics-plugin, lavalyrics-plugin) Lyric Plugins**)
      */
     getCurrentTrack: async (guildId, skipTrackSource = false, plugin = "") => {
-      const DEFAULT_PLUGIN = "lavalyrics-plugin"
+      const DEFAULT_PLUGIN = "lavalyrics-plugin";
       if (!(await this.lyrics.checkAvailable())) return null;
 
       const nodePlugins = this.info?.plugins;
-      let requestURL = `/v4/sessions/${this.sessionId}/players/${guildId}/track/lyrics?skipTrackSource=${skipTrackSource}&plugin=${plugin}`
+      let requestURL = `/v4/sessions/${this.sessionId}/players/${guildId}/track/lyrics?skipTrackSource=${skipTrackSource}&plugin=${plugin}`;
 
       // If no `plugin` param is specified, check for `java-lyrics-plugin` or `lyrics` (also if lavalyrics-plugin is not available)
-      if (!plugin && (nodePlugins.find((p) => p.name === "java-lyrics-plugin") || nodePlugins.find((p) => p.name === "lyrics")) && !(nodePlugins.find((p) => p.name === DEFAULT_PLUGIN))) {
-        requestURL = `/v4/sessions/${this.sessionId}/players/${guildId}/lyrics?skipTrackSource=${skipTrackSource}`
+      if (
+        !plugin &&
+        (nodePlugins.find((p) => p.name === "java-lyrics-plugin") ||
+          nodePlugins.find((p) => p.name === "lyrics")) &&
+        !nodePlugins.find((p) => p.name === DEFAULT_PLUGIN)
+      ) {
+        requestURL = `/v4/sessions/${this.sessionId}/players/${guildId}/lyrics?skipTrackSource=${skipTrackSource}`;
       } else if (plugin && ["java-lyrics-plugin", "lyrics"].includes(plugin)) {
         // If `plugin` param is specified, And it's one of either `lyrics` or `java-lyrics-plugin`
-        requestURL = `/v4/sessions/${this.sessionId}/players/${guildId}/lyrics?skipTrackSource=${skipTrackSource}`
+        requestURL = `/v4/sessions/${this.sessionId}/players/${guildId}/lyrics?skipTrackSource=${skipTrackSource}`;
       }
 
-      return await this.rest.makeRequest("GET", `${requestURL}`)
-    }
-  }
+      return await this.rest.makeRequest("GET", `${requestURL}`);
+    },
+  };
 
   /**
    * @since 1.0.9
@@ -197,30 +220,45 @@ class Node {
       }
 
       if (mixLayerOptions.track.encoded && mixLayerOptions.track.identifier) {
-        throw new TypeError("mixLayerOptions.track.encoded and mixLayerOptions.track.identifier cannot be provided at the same time");
+        throw new TypeError(
+          "mixLayerOptions.track.encoded and mixLayerOptions.track.identifier cannot be provided at the same time",
+        );
       }
 
-      if (mixLayerOptions.volume !== undefined && typeof mixLayerOptions.volume !== "number" || mixLayerOptions.volume < 0 || mixLayerOptions.volume > 1) {
-        throw new TypeError("mixLayerOptions.volume must be a number between 0 and 1");
+      if (
+        (mixLayerOptions.volume !== undefined &&
+          typeof mixLayerOptions.volume !== "number") ||
+        mixLayerOptions.volume < 0 ||
+        mixLayerOptions.volume > 1
+      ) {
+        throw new TypeError(
+          "mixLayerOptions.volume must be a number between 0 and 1",
+        );
       }
 
       const body = {
-        track: mixLayerOptions.track
-      }
+        track: mixLayerOptions.track,
+      };
 
       if (mixLayerOptions.volume) {
         body.volume = mixLayerOptions.volume;
       }
 
-
-      return this.rest.makeRequest("POST", `/v4/sessions/${this.sessionId}/players/${guildId}/mix`, body)
+      return this.rest.makeRequest(
+        "POST",
+        `/v4/sessions/${this.sessionId}/players/${guildId}/mix`,
+        body,
+      );
     },
 
     getActiveMixLayers: async (guildId) => {
       if (!this.mixer.check()) {
         throw new Error("Node is not hosted with Nodelink Server");
       }
-      return await this.rest.makeRequest("GET", `/v4/sessions/${this.sessionId}/players/${guildId}/mix`);
+      return await this.rest.makeRequest(
+        "GET",
+        `/v4/sessions/${this.sessionId}/players/${guildId}/mix`,
+      );
     },
 
     updateMixLayerVolume: async (guildId, mixId, volume) => {
@@ -228,18 +266,28 @@ class Node {
         throw new Error("Node is not hosted with Nodelink Server");
       }
       if (!guildId || !mixId || !volume) {
-        throw new TypeError("guildId, mixId and volume are required to Update Mix Volume");
+        throw new TypeError(
+          "guildId, mixId and volume are required to Update Mix Volume",
+        );
       }
 
       if (mixId !== undefined && typeof mixId !== "string") {
         throw new TypeError("id must be a string");
       }
 
-      if (volume !== undefined && typeof volume !== "number" || volume < 0 || volume > 1) {
+      if (
+        (volume !== undefined && typeof volume !== "number") ||
+        volume < 0 ||
+        volume > 1
+      ) {
         throw new TypeError("volume must be a number between 0 and 1");
       }
 
-      return await this.rest.makeRequest("PATCH", `/v4/sessions/${this.sessionId}/players/${guildId}/mix/${mixId}`, { volume });
+      return await this.rest.makeRequest(
+        "PATCH",
+        `/v4/sessions/${this.sessionId}/players/${guildId}/mix/${mixId}`,
+        { volume },
+      );
     },
 
     removeMixLayer: async (guildId, mixId) => {
@@ -247,16 +295,21 @@ class Node {
         throw new Error("Node is not hosted with Nodelink Server");
       }
       if (!guildId || !mixId) {
-        throw new TypeError("guildId and mixId are required to Remove the Mix Layer");
+        throw new TypeError(
+          "guildId and mixId are required to Remove the Mix Layer",
+        );
       }
 
       if (mixId !== undefined && typeof mixId !== "string") {
         throw new TypeError("id must be a string");
       }
 
-      return await this.rest.makeRequest("DELETE", `/v4/sessions/${this.sessionId}/players/${guildId}/mix/${mixId}`);
-    }
-  }
+      return await this.rest.makeRequest(
+        "DELETE",
+        `/v4/sessions/${this.sessionId}/players/${guildId}/mix/${mixId}`,
+      );
+    },
+  };
 
   /**
    * [Nodelink-Only](https://nodelink.js.org)
@@ -274,17 +327,26 @@ class Node {
         throw new TypeError("segment must be an object");
       }
 
-      if(typeof segment.uuid !== "string") throw new TypeError("segment.uuid must be a string");
-      if(typeof segment.start !== "number") throw new TypeError("segment.start must be a number");
-      if(typeof segment.end !== "number") throw new TypeError("segment.end must be a number");
+      if (typeof segment.uuid !== "string")
+        throw new TypeError("segment.uuid must be a string");
+      if (typeof segment.start !== "number")
+        throw new TypeError("segment.start must be a number");
+      if (typeof segment.end !== "number")
+        throw new TypeError("segment.end must be a number");
       // (e.g. sponsor, intro, outro, selfpromo, interaction, preview, music_offtopic, filler).
-      if(typeof segment.category !== "string") throw new TypeError("segment.category must be a string");
+      if (typeof segment.category !== "string")
+        throw new TypeError("segment.category must be a string");
       // (e.g. skip, mute, poi, chapter).
-      if(typeof segment.actionType !== "string") throw new TypeError("segment.actionType must be a string");
-      if(typeof segment.votes !== "number") throw new TypeError("segment.votes must be a number");
-      if(typeof segment.locked !== "boolean") throw new TypeError("segment.locked must be a boolean");
-      if(typeof segment.videoDuration !== "number") throw new TypeError("segment.videoDuration must be a number");
-      if(typeof segment.description !== "string") throw new TypeError("segment.description must be a string");
+      if (typeof segment.actionType !== "string")
+        throw new TypeError("segment.actionType must be a string");
+      if (typeof segment.votes !== "number")
+        throw new TypeError("segment.votes must be a number");
+      if (typeof segment.locked !== "boolean")
+        throw new TypeError("segment.locked must be a boolean");
+      if (typeof segment.videoDuration !== "number")
+        throw new TypeError("segment.videoDuration must be a number");
+      if (typeof segment.description !== "string")
+        throw new TypeError("segment.description must be a string");
     },
 
     check: () => {
@@ -296,13 +358,17 @@ class Node {
      * @param {string} guildId
      */
     getCurrentBlock: async (guildId) => {
-      if(!this.sponserBlock.check()) throw new Error("This node is not a Nodelink Server");
+      if (!this.sponserBlock.check())
+        throw new Error("This node is not a Nodelink Server");
 
-      if (typeof guildId !== "string") throw new TypeError("guildId must be a string");
+      if (typeof guildId !== "string")
+        throw new TypeError("guildId must be a string");
 
-      return await this.rest.makeRequest("GET", `/v4/sessions/${this.sessionId}/players/${guildId}/sponsorblock`);
+      return await this.rest.makeRequest(
+        "GET",
+        `/v4/sessions/${this.sessionId}/players/${guildId}/sponsorblock`,
+      );
     },
-
 
     /**
      *
@@ -320,27 +386,43 @@ class Node {
         throw new Error("This node is not a Nodelink Server");
       }
 
-      if(!options || typeof options !== "object") {
+      if (!options || typeof options !== "object") {
         throw new TypeError("Options must be an object");
       }
 
-      if(typeof options.enabled !== "boolean") {
+      if (typeof options.enabled !== "boolean") {
         throw new TypeError("options.enabled must be a boolean");
       }
 
-      if (!Array.isArray(options.categories) || options.categories.some(category => typeof category !== "string")) {
+      if (
+        !Array.isArray(options.categories) ||
+        options.categories.some((category) => typeof category !== "string")
+      ) {
         throw new TypeError("options.categories must be an array of strings");
       }
 
-      if(options.actionTypes !== undefined && (!Array.isArray(options.actionTypes) || options.actionTypes.some(actionType => typeof actionType !== "string"))) {
+      if (
+        options.actionTypes !== undefined &&
+        (!Array.isArray(options.actionTypes) ||
+          options.actionTypes.some(
+            (actionType) => typeof actionType !== "string",
+          ))
+      ) {
         throw new TypeError("options.actionTypes must be an array of strings");
       }
 
-      if (options.skipMarginMs !== undefined && (typeof options.skipMarginMs !== "number" || options.skipMarginMs < 0)) {
+      if (
+        options.skipMarginMs !== undefined &&
+        (typeof options.skipMarginMs !== "number" || options.skipMarginMs < 0)
+      ) {
         throw new TypeError("options.skipMarginMs must be a positive number");
       }
 
-      return await this.rest.makeRequest("PATCH", `/v4/sessions/${this.sessionId}/players/${guildId}/sponsorblock`, options);
+      return await this.rest.makeRequest(
+        "PATCH",
+        `/v4/sessions/${this.sessionId}/players/${guildId}/sponsorblock`,
+        options,
+      );
     },
 
     /**
@@ -351,8 +433,7 @@ class Node {
      * @param {Array} segments
      */
     setBlockSegments: async (guildId, segments) => {
-
-      if(!this.sponserBlock.check()) {
+      if (!this.sponserBlock.check()) {
         throw new Error("This node is not a Nodelink Server");
       }
 
@@ -360,13 +441,19 @@ class Node {
         throw new TypeError("guildId must be a string");
       }
 
-      if(!Array.isArray(segments)) {
+      if (!Array.isArray(segments)) {
         throw new TypeError("segments must be an array");
       }
 
-      segments.forEach(segment => this.sponserBlock._validateSponsorBlockSegment(segment));
+      segments.forEach((segment) =>
+        this.sponserBlock._validateSponsorBlockSegment(segment),
+      );
 
-      return await this.rest.makeRequest("PUT", `/v4/sessions/${this.sessionId}/players/${guildId}/sponsorblock`, { segments });
+      return await this.rest.makeRequest(
+        "PUT",
+        `/v4/sessions/${this.sessionId}/players/${guildId}/sponsorblock`,
+        { segments },
+      );
     },
 
     /**
@@ -376,7 +463,7 @@ class Node {
      * @param {string} guildId
      */
     clearSponsorBlock: async (guildId) => {
-      if(!this.sponserBlock.check()) {
+      if (!this.sponserBlock.check()) {
         throw new Error("This node is not a Nodelink Server");
       }
 
@@ -384,9 +471,12 @@ class Node {
         throw new TypeError("guildId must be a string");
       }
 
-      return await this.rest.makeRequest("DELETE", `/v4/sessions/${this.sessionId}/players/${guildId}/sponsorblock`);
-    }
-  }
+      return await this.rest.makeRequest(
+        "DELETE",
+        `/v4/sessions/${this.sessionId}/players/${guildId}/sponsorblock`,
+      );
+    },
+  };
 
   /**
    * [Nodelink-Only](https://nodelink.js.org) & works when `enableTrackStreamEndpoint` config option is enabled on the Nodelink Server.
@@ -401,20 +491,24 @@ class Node {
    * @see https://nodelink.js.org/docs/api/nodelink-features#direct-streaming
    */
   async fetchTrackStream(encodedTrackStr, itag = null) {
-
-    if(!this.info?.isNodelink) {
+    if (!this.info?.isNodelink) {
       throw new Error("This node is not a Nodelink Server");
     }
 
-    if(!encodedTrackStr || typeof encodedTrackStr !== "string") {
-      throw new TypeError(`encodedTrackStr must be a string, received ${encodedTrackStr}`);
+    if (!encodedTrackStr || typeof encodedTrackStr !== "string") {
+      throw new TypeError(
+        `encodedTrackStr must be a string, received ${encodedTrackStr}`,
+      );
     }
 
     if (itag !== null && (typeof itag !== "number" || itag < 0)) {
       throw new TypeError(`itag must be a positive number, received ${itag}`);
     }
 
-    return await this.rest.makeRequest("GET", `/v4/trackstream?encodedTrack=${encodedTrackStr}${itag ? `&itag=${itag}` : ""}`);
+    return await this.rest.makeRequest(
+      "GET",
+      `/v4/trackstream?encodedTrack=${encodedTrackStr}${itag ? `&itag=${itag}` : ""}`,
+    );
   }
 
   /**
@@ -431,31 +525,50 @@ class Node {
    * @throws {TypeError} If the provided parameters are of invalid types or values.
    * @see https://nodelink.js.org/docs/api/nodelink-features#pcm-streaming
    */
-  async fetchPCMStream(encodedTrackStr, volume = null, position = null, filters = null) {
-
-    if(!this.info?.isNodelink) {
+  async fetchPCMStream(
+    encodedTrackStr,
+    volume = null,
+    position = null,
+    filters = null,
+  ) {
+    if (!this.info?.isNodelink) {
       throw new Error("This node is not a Nodelink Server");
     }
 
-    if(!encodedTrackStr || typeof encodedTrackStr !== "string") {
-      throw new TypeError(`encodedTrackStr must be a string, received ${encodedTrackStr}`);
+    if (!encodedTrackStr || typeof encodedTrackStr !== "string") {
+      throw new TypeError(
+        `encodedTrackStr must be a string, received ${encodedTrackStr}`,
+      );
     }
 
-    if (volume !== null && (typeof volume !== "number" || volume < 0 || volume > 1000)) {
-      throw new TypeError(`volume must be a null or number between 0 and 1000, received ${volume}`);
+    if (
+      volume !== null &&
+      (typeof volume !== "number" || volume < 0 || volume > 1000)
+    ) {
+      throw new TypeError(
+        `volume must be a null or number between 0 and 1000, received ${volume}`,
+      );
     }
 
     if (position !== null && (typeof position !== "number" || position < 0)) {
-      throw new TypeError(`position must be a null or positive number, received ${position}`);
+      throw new TypeError(
+        `position must be a null or positive number, received ${position}`,
+      );
     }
 
-    if (filters !== null && typeof filters !== "string" && typeof filters !== "object") {
-      throw new TypeError(`filters must be a null, string or object, received ${filters}`);
+    if (
+      filters !== null &&
+      typeof filters !== "string" &&
+      typeof filters !== "object"
+    ) {
+      throw new TypeError(
+        `filters must be a null, string or object, received ${filters}`,
+      );
     }
 
     const body = {
       encodedTrack: encodedTrackStr,
-    }
+    };
 
     if (volume !== null) body.volume = volume;
     if (position !== null) body.position = position;
@@ -474,17 +587,20 @@ class Node {
    * @param {string} encodedTrackStr
    */
   async loadChapters(encodedTrackStr) {
-
-    if(!this.info?.isNodelink) {
+    if (!this.info?.isNodelink) {
       throw new Error("This node is not a Nodelink Server");
     }
 
-    if(!encodedTrackStr || typeof encodedTrackStr !== "string") {
-      throw new TypeError(`encodedTrackStr must be a string, received ${encodedTrackStr}`);
+    if (!encodedTrackStr || typeof encodedTrackStr !== "string") {
+      throw new TypeError(
+        `encodedTrackStr must be a string, received ${encodedTrackStr}`,
+      );
     }
 
-    return await this.rest.makeRequest("GET", `/v4/loadchapters?encodedTrack=${encodedTrackStr}`);
-
+    return await this.rest.makeRequest(
+      "GET",
+      `/v4/loadchapters?encodedTrack=${encodedTrackStr}`,
+    );
   }
 
   /**
@@ -494,9 +610,15 @@ class Node {
    *
    * @param {fetchInfoOptions} options
    */
-  async fetchInfo(options = { restVersion: this.restVersion, includeHeaders: false }) {
-
-    return await this.rest.makeRequest("GET", `/${options.restVersion || this.restVersion}/info`, null, options.includeHeaders)
+  async fetchInfo(
+    options = { restVersion: this.restVersion, includeHeaders: false },
+  ) {
+    return await this.rest.makeRequest(
+      "GET",
+      `/${options.restVersion || this.restVersion}/info`,
+      null,
+      options.includeHeaders,
+    );
   }
 
   // /**
@@ -576,15 +698,18 @@ class Node {
   // }
 
   async connect() {
-    if (this.ws) this.ws.close()
+    if (this.ws) this.ws.close();
     // this.riffy.emit("debug", `[Node (${this.name}) - Version Check] Checking Node Version`);
-    this.riffy.emit("debug", `[Node (${this.name})] Connecting to the Node (i.e Lavalink/Nodelink Server; Opening a WebSocket Connection)`);
+    this.riffy.emit(
+      "debug",
+      `[Node (${this.name})] Connecting to the Node (i.e Lavalink/Nodelink Server; Opening a WebSocket Connection)`,
+    );
 
     // // Preform Version Check To see If Lavalink Version is supported by Riffy (v3, v4)
     // await this.#fetchAndCheckVersion();
 
     const headers = {
-      "Authorization": this.password,
+      Authorization: this.password,
       "User-Id": this.riffy.clientId,
       "Client-Name": `Riffy/${this.riffy.version}`,
     };
@@ -603,43 +728,49 @@ class Node {
   }
 
   async open() {
-    if (this.reconnectAttempt) {
-      clearTimeout(this.reconnectAttempt);
-      this.reconnectAttempted = 1;
-      this.reconnectAttempt = null;
-    }
+    clearTimeout(this.reconnectAttempt);
+    this.reconnectAttempt = null;
+    // Connected again, so the next disconnect gets the full number of tries.
+    this.reconnectAttempted = 1;
 
     this.connected = true;
-    this.riffy.emit('debug', `[Node: ${this.name}] Websocket connection established on ${this.wsUrl}`);
+    this.riffy.emit(
+      "debug",
+      `[Node: ${this.name}] Websocket connection established on ${this.wsUrl}`,
+    );
 
-    this.info =
-          await this.fetchInfo()
-            .then((info) => this.info = info)
-            .catch((e) => (this.riffy.emit('debug', `[Node: ${this.name}] Failed to fetch info on open: ${e.message}`)));
+    this.info = await this.fetchInfo()
+      .then((info) => (this.info = info))
+      .catch((e) =>
+        this.riffy.emit(
+          "debug",
+          `[Node: ${this.name}] Failed to fetch info on open: ${e.message}`,
+        ),
+      );
 
     // @ts-ignore this.options exists on the constructor
     if (!this.info && !this.options?.bypassChecks?.nodeFetchInfo) {
       // Throws the Error because it's a critical failure, Node should have info
       // about the server configuration (i.e sources, version, plugins, etc).
-      throw new Error(`Node (${this.name} - URL: ${this.restUrl}) Failed to fetch info on WS-OPEN`);
-    }
-
-    if (this.autoResume) {
-      for (const player of this.riffy.players.values()) {
-        if (player.node === this) {
-          player.restart();
-        }
-      }
+      throw new Error(
+        `Node (${this.name} - URL: ${this.restUrl}) Failed to fetch info on WS-OPEN`,
+      );
     }
   }
 
   error(event) {
     if (!event) return;
     this.riffy.emit("nodeError", this, event);
-    this.riffy.emit("debug", `[Node: ${this.name}] Websocket Error: ${event.message || event}`);
+    this.riffy.emit(
+      "debug",
+      `[Node: ${this.name}] Websocket Error: ${event.message || event}`,
+    );
     if (this.riffy.migrateOnFailure) {
-      this.riffy.migrate(this).catch(err => {
-        this.riffy.emit("debug", `Failed to auto-migrate players from node ${this.name} on error: ${err.message}`);
+      this.riffy.migrate(this).catch((err) => {
+        this.riffy.emit(
+          "debug",
+          `Failed to auto-migrate players from node ${this.name} on error: ${err.message}`,
+        );
       });
     }
   }
@@ -652,7 +783,10 @@ class Node {
     if (!payload.op) return;
 
     this.riffy.emit("raw", "Node", payload);
-    this.riffy.emit("debug", `[Node: ${this.name}] Received OP: ${payload.op} | Payload: ${JSON.stringify(payload)}`);
+    this.riffy.emit(
+      "debug",
+      `[Node: ${this.name}] Received OP: ${payload.op} | Payload: ${JSON.stringify(payload)}`,
+    );
 
     if (payload.op === "stats") {
       this.stats = { ...payload };
@@ -667,17 +801,50 @@ class Node {
 
       this.riffy.emit("nodeConnect", this);
 
-      this.riffy.emit("debug", `[Node: ${this.name}] Ready (Ready Payload received)! Session ID: ${payload.sessionId}, ${this.info?.isNodelink ? `Nodelink ✨ (V${this.info?.version?.semver})` : ""}`);
+      this.riffy.emit(
+        "debug",
+        `[Node: ${this.name}] Ready (Ready Payload received)! Session ID: ${payload.sessionId}, ${this.info?.isNodelink ? `Nodelink ✨ (V${this.info?.version?.semver})` : ""}`,
+      );
 
       if (this.restVersion === "v4") {
         if (this.sessionId) {
-          this.rest.makeRequest(`PATCH`, `/${this.rest.version}/sessions/${this.sessionId}`, { resuming: true, timeout: this.resumeTimeout });
-          this.riffy.emit("debug", `[Node: ${this.name}] Resuming configured (v4).`);
+          this.rest.makeRequest(
+            `PATCH`,
+            `/${this.rest.version}/sessions/${this.sessionId}`,
+            { resuming: true, timeout: this.resumeTimeout },
+          );
+          this.riffy.emit(
+            "debug",
+            `[Node: ${this.name}] Resuming configured (v4).`,
+          );
         }
       } else {
         if (this.resumeKey) {
-          this.rest.makeRequest(`PATCH`, `/${this.rest.version}/sessions/${this.sessionId}`, { resumingKey: this.resumeKey, timeout: this.resumeTimeout });
-          this.riffy.emit("debug", `[Node: ${this.name}] Resuming configured (v3).`);
+          this.rest.makeRequest(
+            `PATCH`,
+            `/${this.rest.version}/sessions/${this.sessionId}`,
+            { resumingKey: this.resumeKey, timeout: this.resumeTimeout },
+          );
+          this.riffy.emit(
+            "debug",
+            `[Node: ${this.name}] Resuming configured (v3).`,
+          );
+        }
+      }
+
+      // Needs the new session id, so it can't run before `ready`.
+      // A resumed session still has its players, restoring them would restart playback.
+      if (this.autoResume && !payload.resumed) {
+        for (const player of this.riffy.players.values()) {
+          if (player.node !== this) continue;
+
+          player.restart().catch((error) => {
+            this.riffy.emit(
+              "debug",
+              `[Node: ${this.name}] Failed to restore player ${player.guildId}: ${error.message}`,
+            );
+            this.riffy.emit("nodeError", this, error);
+          });
         }
       }
     }
@@ -687,16 +854,22 @@ class Node {
   }
 
   async close(event, reason, ...args) {
-  	reason = reason.toString();
+    reason = reason.toString();
     this.riffy.emit("nodeDisconnect", this, { code: event, reason: reason });
-    this.riffy.emit("debug", `Connection with Lavalink closed with Error code : ${event || "Unknown code"}, reason: ${reason || "Unknown reason"}`);
+    this.riffy.emit(
+      "debug",
+      `Connection with Lavalink closed with Error code : ${event || "Unknown code"}, reason: ${reason || "Unknown reason"}`,
+    );
 
     this.connected = false;
     if (this.riffy.migrateOnDisconnect) {
       try {
         await this.riffy.migrate(this);
       } catch (err) {
-        this.riffy.emit("debug", `Failed to auto-migrate players from node ${this.name} on disconnect: ${err.message}`);
+        this.riffy.emit(
+          "debug",
+          `Failed to auto-migrate players from node ${this.name} on disconnect: ${err.message}`,
+        );
       }
     }
     this.reconnect();
@@ -708,7 +881,9 @@ class Node {
 
     this.reconnectAttempt = setTimeout(() => {
       if (this.reconnectAttempted >= this.reconnectTries) {
-        const error = new Error(`Unable to connect with ${this.name} node after ${this.reconnectTries} attempts.`);
+        const error = new Error(
+          `Unable to connect with ${this.name} node after ${this.reconnectTries} attempts.`,
+        );
 
         this.riffy.emit("nodeError", this, error);
         // Clean destroy
@@ -718,7 +893,10 @@ class Node {
       this.ws?.removeAllListeners();
       this.ws = null;
       this.riffy.emit("nodeReconnect", this);
-      this.riffy.emit("debug", `[Node: ${this.name}] Reconnecting... Attempt ${this.reconnectAttempted}/${this.reconnectTries}`);
+      this.riffy.emit(
+        "debug",
+        `[Node: ${this.name}] Reconnecting... Attempt ${this.reconnectAttempted}/${this.reconnectTries}`,
+      );
       this.reconnectAttempt = null;
       this.connect();
       this.reconnectAttempted++;
@@ -758,7 +936,7 @@ class Node {
     this.riffy.players.forEach((player) => {
       if (player.node !== this) return;
 
-      player.destroy()
+      player.destroy();
     });
 
     if (this.ws) this.ws.close(1000, "destroy");
@@ -790,7 +968,7 @@ class Node {
     void this.riffy.migrate(this).catch((error) => {
       this.riffy.emit(
         "debug",
-        `Failed to migrate players after disconnecting ${this.name}: ${error.message}`
+        `Failed to migrate players after disconnecting ${this.name}: ${error.message}`,
       );
     });
   }
@@ -802,7 +980,9 @@ class Node {
       penalties += this.stats.players;
     }
     if (this.stats.cpu && this.stats.cpu.systemLoad) {
-      penalties += Math.round(Math.pow(1.05, 100 * this.stats.cpu.systemLoad) * 10 - 10);
+      penalties += Math.round(
+        Math.pow(1.05, 100 * this.stats.cpu.systemLoad) * 10 - 10,
+      );
     }
     if (this.stats.frameStats) {
       if (this.stats.frameStats.deficit) {

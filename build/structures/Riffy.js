@@ -3,7 +3,7 @@ const { Node } = require("./Node");
 const { Player } = require("./Player");
 const { Track } = require("./Track");
 // @ts-ignore
-const { version: pkgVersion } = require("../../package.json")
+const { version: pkgVersion } = require("../../package.json");
 
 const versions = ["v3", "v4"];
 
@@ -20,8 +20,12 @@ class Riffy extends EventEmitter {
   constructor(client, nodes, options) {
     super();
     if (!client) throw new Error("Client is required to initialize Riffy");
-    if (!nodes || !Array.isArray(nodes)) throw new Error(`Nodes are required & Must Be an Array(Received ${typeof nodes}) for to initialize Riffy`);
-    if (!options || typeof options.send !== "function") throw new Error("Send function is required to initialize Riffy");
+    if (!nodes || !Array.isArray(nodes))
+      throw new Error(
+        `Nodes are required & Must Be an Array(Received ${typeof nodes}) for to initialize Riffy`,
+      );
+    if (!options || typeof options.send !== "function")
+      throw new Error("Send function is required to initialize Riffy");
 
     this.client = client;
     this.nodes = nodes;
@@ -40,7 +44,8 @@ class Riffy extends EventEmitter {
      * Migration Strategy Function, takes a player and availableNodes returns the Best Node for the given player.
      * Could be used for custom Strategies i.e Priority Nodes for Certain Players.
      */
-    this.migrationStrategyFn = options.migrationStrategyFn || this._defaultMigrationStrategy;
+    this.migrationStrategyFn =
+      options.migrationStrategyFn || this._defaultMigrationStrategy;
     this.restVersion = options.restVersion || "v3";
     this.tracks = [];
     this.loadType = null;
@@ -52,12 +57,13 @@ class Riffy extends EventEmitter {
      */
     this.version = pkgVersion;
 
-    if (this.restVersion && !versions.includes(this.restVersion)) throw new RangeError(`${this.restVersion} is not a valid version`);
+    if (this.restVersion && !versions.includes(this.restVersion))
+      throw new RangeError(`${this.restVersion} is not a valid version`);
   }
 
   _defaultMigrationStrategy(player, availableNodes) {
     return availableNodes
-      .filter(n => n.connected && n !== player.node)
+      .filter((n) => n.connected && n !== player.node)
       .sort((a, b) => a.penalties - b.penalties)[0];
   }
 
@@ -69,13 +75,13 @@ class Riffy extends EventEmitter {
 
   get bestNode() {
     return [...this.nodeMap.values()]
-      .filter(node => node.connected)
+      .filter((node) => node.connected)
       .sort((a, b) => a.penalties - b.penalties)[0];
   }
 
   /**
    * Initialize Riffy
-   * @param {string} clientId 
+   * @param {string} clientId
    */
   init(clientId) {
     if (this.initiated) return this;
@@ -85,7 +91,10 @@ class Riffy extends EventEmitter {
     this.nodes.forEach((node) => this.createNode(node));
     this.initiated = true;
 
-    this.emit("debug", `Riffy initialized, connecting to ${this.nodes.length} node(s)`);
+    this.emit(
+      "debug",
+      `Riffy initialized, connecting to ${this.nodes.length} node(s)`,
+    );
 
     if (this.plugins.length) {
       this.emit("debug", `Loading ${this.plugins.length} Riffy plugin(s)`);
@@ -95,7 +104,7 @@ class Riffy extends EventEmitter {
 
   /**
    * Create a Node
-   * @param {import("..").LavalinkNode} options 
+   * @param {import("..").LavalinkNode} options
    */
   createNode(options) {
     const node = new Node(this, options, this.options);
@@ -123,7 +132,8 @@ class Riffy extends EventEmitter {
    * @param {Object} packet Voice Packet
    */
   async updateVoiceState(packet) {
-    if (!["VOICE_STATE_UPDATE", "VOICE_SERVER_UPDATE"].includes(packet.t)) return;
+    if (!["VOICE_STATE_UPDATE", "VOICE_SERVER_UPDATE"].includes(packet.t))
+      return;
     const player = this.players.get(packet.d.guild_id);
     if (!player) return;
 
@@ -137,11 +147,14 @@ class Riffy extends EventEmitter {
 
   /**
    * Retrieve nodes by region
-   * @param {string} region 
+   * @param {string} region
    */
   fetchRegion(region) {
     const nodesByRegion = [...this.nodeMap.values()]
-      .filter((node) => node.connected && node.regions?.includes(region?.toLowerCase()))
+      .filter(
+        (node) =>
+          node.connected && node.regions?.includes(region?.toLowerCase()),
+      )
       .sort((a, b) => {
         const aLoad = a.stats.cpu
           ? (a.stats.cpu.systemLoad / a.stats.cpu.cores) * 100
@@ -171,12 +184,14 @@ class Riffy extends EventEmitter {
    * @return {Player} The created player.
    */
   createConnection(options) {
-    if (!this.initiated) throw new Error("You have to initialize Riffy in your ready event");
+    if (!this.initiated)
+      throw new Error("You have to initialize Riffy in your ready event");
 
     const player = this.players.get(options.guildId);
     if (player) return player;
 
-    if (this.leastUsedNodes.length === 0) throw new Error("No nodes are available");
+    if (this.leastUsedNodes.length === 0)
+      throw new Error("No nodes are available");
 
     let node;
     if (options.region) {
@@ -197,7 +212,10 @@ class Riffy extends EventEmitter {
 
     player.connect(options);
 
-    this.emit('debug', `Created a player (${options.guildId}) on node ${node.name}`);
+    this.emit(
+      "debug",
+      `Created a player (${options.guildId}) on node ${node.name}`,
+    );
 
     this.emit("playerCreate", player);
     return player;
@@ -225,7 +243,9 @@ class Riffy extends EventEmitter {
       if (destinationNode) {
         node = destinationNode;
       } else {
-        const availableNodes = [...this.nodeMap.values()].filter(n => n.connected && n !== player.node);
+        const availableNodes = [...this.nodeMap.values()].filter(
+          (n) => n.connected && n !== player.node,
+        );
         node = this.migrationStrategyFn(player, availableNodes);
       }
 
@@ -253,13 +273,15 @@ class Riffy extends EventEmitter {
 
     if (target instanceof Node) {
       const nodeToMigrate = target;
-      const playersToMigrate = [...this.players.values()].filter(p => p.node === nodeToMigrate);
+      const playersToMigrate = [...this.players.values()].filter(
+        (p) => p.node === nodeToMigrate,
+      );
       if (!playersToMigrate.length) {
         return [];
       }
 
       const availableNodes = [...this.nodeMap.values()]
-        .filter(n => n.connected && n !== nodeToMigrate)
+        .filter((n) => n.connected && n !== nodeToMigrate)
         .sort((a, b) => a.penalties - b.penalties);
 
       if (!availableNodes.length) {
@@ -273,8 +295,15 @@ class Riffy extends EventEmitter {
       for (const player of playersToMigrate) {
         const bestNode = this.migrationStrategyFn(player, availableNodes);
         if (!bestNode) {
-          this.emit("debug", `Could not migrate player ${player.guildId}, no suitable node found using migration strategy.`);
-          this.emit("playerMigrationFailed", player, new Error("No suitable node found for migration."));
+          this.emit(
+            "debug",
+            `Could not migrate player ${player.guildId}, no suitable node found using migration strategy.`,
+          );
+          this.emit(
+            "playerMigrationFailed",
+            player,
+            new Error("No suitable node found for migration."),
+          );
           migrationFailed = true;
           continue;
         }
@@ -284,14 +313,21 @@ class Riffy extends EventEmitter {
           migratedPlayers.push(player);
           this.emit("playerMigrated", player, oldNode, bestNode);
         } catch (error) {
-          this.emit("debug", `Failed to migrate player ${player.guildId}: ${error.message}`);
+          this.emit(
+            "debug",
+            `Failed to migrate player ${player.guildId}: ${error.message}`,
+          );
           this.emit("playerMigrationFailed", player, error);
           migrationFailed = true;
         }
       }
 
       if (migrationFailed) {
-        this.emit("nodeMigrationFailed", nodeToMigrate, new Error("Some players failed to migrate."));
+        this.emit(
+          "nodeMigrationFailed",
+          nodeToMigrate,
+          new Error("Some players failed to migrate."),
+        );
       } else {
         this.emit("nodeMigrated", nodeToMigrate, migratedPlayers);
       }
@@ -306,44 +342,74 @@ class Riffy extends EventEmitter {
 
   /**
    * TODO: handle non-playable tracks for certain search results returned by NodeLink (https://nodelink.js.org/docs/api/rest#loadtracks)
-   * @param {object} param0 
-   * @param {string} param0.query used for searching as a search Query  
+   * @param {object} param0
+   * @param {string} param0.query used for searching as a search Query
    * @param {import("..").SearchPlatform} [param0.source] A source to search the query on example:ytmsearch for youtube music (uses defaultSearchPlatform if not provided)
-   * @param {*} param0.requester the requester who's requesting 
+   * @param {*} param0.requester the requester who's requesting
    * @param {(string | Node)} [param0.node] Specific node to use for the search either put-in node identifier/name or the node class itself
    * @param {import("..").SearchType} [param0.searchType] (Nodelink Only) The type of search to perform (default: "track")
    * @returns {Promise<import("..").nodeResponse>} returned properties values are nullable if lavalink doesn't give them
    * */
   async resolve({ query, source, requester, node, searchType }) {
-    if (!this.initiated) throw new Error("You have to initialize Riffy in your ready event");
+    if (!this.initiated)
+      throw new Error("You have to initialize Riffy in your ready event");
 
-    if (node && (typeof node !== "string" && !(node instanceof Node))) {
-      throw new Error(`'node' property must either be an node identifier/name('string') or an Node/Node Class, But Received: ${typeof node}`);
+    if (node && typeof node !== "string" && !(node instanceof Node)) {
+      throw new Error(
+        `'node' property must either be an node identifier/name('string') or an Node/Node Class, But Received: ${typeof node}`,
+      );
     }
-    
+
     // Retrieve the node to use for the search, either from the nodeMap or the least used nodes (nodelink filtered if it's features are used)
-    const requestNode = (node && typeof node === 'string' ? this.nodeMap.get(node) : node) || this.leastUsedNodes.find(n => (searchType ? n.info.isNodelink : true));
+    const requestNode =
+      (node && typeof node === "string" ? this.nodeMap.get(node) : node) ||
+      this.leastUsedNodes.find((n) => (searchType ? n.info.isNodelink : true));
     if (!requestNode) throw new Error("No nodes are available.");
 
     try {
       // ^^(jsdoc) A source to search the query on example:ytmsearch for youtube music
       const querySource = source || this.defaultSearchPlatform;
       const regex = /^https?:\/\//;
-      const identifier = regex.test(query) ? query : `${querySource}:${searchType ? searchType + ":" : ""}${query}`;
+      const identifier = regex.test(query)
+        ? query
+        : `${querySource}:${searchType ? searchType + ":" : ""}${query}`;
 
-      this.emit("debug", `Searching for ${query} on node "${requestNode.name}"`);
+      this.emit(
+        "debug",
+        `Searching for ${query} on node "${requestNode.name}"`,
+      );
 
-      let response = await requestNode.rest.makeRequest(`GET`, `/${requestNode.rest.version}/loadtracks?identifier=${encodeURIComponent(identifier)}`);
+      let response = await requestNode.rest.makeRequest(
+        `GET`,
+        `/${requestNode.rest.version}/loadtracks?identifier=${encodeURIComponent(identifier)}`,
+      );
 
       // Fallback strategies for empty/no_matches if Query is NOT a url
-      if (!regex.test(query) && (response.loadType === "empty" || response.loadType === "NO_MATCHES")) {
-        // This fallback logic looks a bit aggressive (forcing Spotify then YouTube if original query failed), 
+      if (
+        !regex.test(query) &&
+        (response.loadType === "empty" || response.loadType === "NO_MATCHES")
+      ) {
+        // This fallback logic looks a bit aggressive (forcing Spotify then YouTube if original query failed),
         // but I'll keep it as it seems to be desired internal logic, just cleaning up readability.
-        const spotifyRes = await requestNode.rest.makeRequest(`GET`, `/${requestNode.rest.version}/loadtracks?identifier=https://open.spotify.com/track/${query}`);
-        if (spotifyRes.loadType !== "empty" && spotifyRes.loadType !== "NO_MATCHES") response = spotifyRes;
+        const spotifyRes = await requestNode.rest.makeRequest(
+          `GET`,
+          `/${requestNode.rest.version}/loadtracks?identifier=https://open.spotify.com/track/${query}`,
+        );
+        if (
+          spotifyRes.loadType !== "empty" &&
+          spotifyRes.loadType !== "NO_MATCHES"
+        )
+          response = spotifyRes;
         else {
-          const youtubeRes = await requestNode.rest.makeRequest(`GET`, `/${requestNode.rest.version}/loadtracks?identifier=https://www.youtube.com/watch?v=${query}`);
-          if (youtubeRes.loadType !== "empty" && youtubeRes.loadType !== "NO_MATCHES") response = youtubeRes;
+          const youtubeRes = await requestNode.rest.makeRequest(
+            `GET`,
+            `/${requestNode.rest.version}/loadtracks?identifier=https://www.youtube.com/watch?v=${query}`,
+          );
+          if (
+            youtubeRes.loadType !== "empty" &&
+            youtubeRes.loadType !== "NO_MATCHES"
+          )
+            response = youtubeRes;
         }
       }
 
@@ -355,18 +421,35 @@ class Riffy extends EventEmitter {
       let playlistInfo = null;
       if (requestNode.rest.version === "v4") {
         if (loadType === "track") {
-          tracks = response.data ? [new Track(response.data, requester, requestNode)] : [];
+          tracks = response.data
+            ? [new Track(response.data, requester, requestNode)]
+            : [];
         } else if (loadType === "playlist") {
-          tracks = response.data?.tracks ? response.data.tracks.map((track) => new Track(track, requester, requestNode)) : [];
+          tracks = response.data?.tracks
+            ? response.data.tracks.map(
+                (track) => new Track(track, requester, requestNode),
+              )
+            : [];
         } else if (loadType === "search") {
-          tracks = response.data ? response.data.map((track) => new Track(track, requester, requestNode)) : [];
+          tracks = response.data
+            ? response.data.map(
+                (track) => new Track(track, requester, requestNode),
+              )
+            : [];
         }
       } else {
         // v3 (Legacy or Lavalink V3)
-        tracks = response?.tracks ? response.tracks.map((track) => new Track(track, requester, requestNode)) : [];
+        tracks = response?.tracks
+          ? response.tracks.map(
+              (track) => new Track(track, requester, requestNode),
+            )
+          : [];
       }
 
-      this.emit("debug", `Search ${["error", "LOAD_FAILED"].includes(loadType) ? "Failed" : "Success"} for "${query}" on node "${requestNode.name}", loadType: ${loadType}, tracks: ${tracks.length}`);
+      this.emit(
+        "debug",
+        `Search ${["error", "LOAD_FAILED"].includes(loadType) ? "Failed" : "Success"} for "${query}" on node "${requestNode.name}", loadType: ${loadType}, tracks: ${tracks.length}`,
+      );
 
       if (requestNode.rest.version === "v4" && loadType === "playlist") {
         playlistInfo = response.data?.info ?? null;
@@ -381,13 +464,21 @@ class Riffy extends EventEmitter {
 
       return {
         loadType,
-        exception: loadType === "error" ? response.data : loadType === "LOAD_FAILED" ? response.exception : null,
+        exception:
+          loadType === "error"
+            ? response.data
+            : loadType === "LOAD_FAILED"
+              ? response.exception
+              : null,
         playlistInfo: playlistInfo,
         pluginInfo: response.pluginInfo ?? {},
         tracks: tracks,
       };
     } catch (error) {
-      this.emit("debug", `Search Failed for "${query}" on node "${requestNode.name}", Due to: ${error?.message || error}`);
+      this.emit(
+        "debug",
+        `Search Failed for "${query}" on node "${requestNode.name}", Due to: ${error?.message || error}`,
+      );
       throw error;
     }
   }

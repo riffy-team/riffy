@@ -1,7 +1,12 @@
-const { Client, GatewayDispatchEvents, AttachmentBuilder, EmbedBuilder } = require("discord.js");
+const {
+  Client,
+  GatewayDispatchEvents,
+  AttachmentBuilder,
+  EmbedBuilder,
+} = require("discord.js");
 const { Riffy } = require("../build/index");
 const { inspect } = require("node:util");
-const winston = require('winston');
+const winston = require("winston");
 /**
  * @type {import("discord.js").Client & { riffy: import("../build/index").Riffy<typeof nodes> }}
  */
@@ -29,8 +34,8 @@ const nodes = [
     host: "lava-v4.ajieblogs.eu.org",
     port: 443,
     password: "https://dsc.gg/ajidevserver",
-    secure: true
-  }
+    secure: true,
+  },
 ];
 
 const logger = winston.createLogger({
@@ -41,7 +46,7 @@ const logger = winston.createLogger({
     winston.format.errors({ stack: true }),
     winston.format.printf(({ timestamp, level, message }) => {
       return `[${timestamp}] ${level.toUpperCase()}: ${message}`;
-    })
+    }),
   ),
   transports: [
     new winston.transports.Console({
@@ -50,22 +55,22 @@ const logger = winston.createLogger({
         winston.format.colorize(),
         winston.format.printf(({ timestamp, level, message }) => {
           return `[${timestamp}] ${level}: ${message}`;
-        })
-      )
+        }),
+      ),
     }),
-    new winston.transports.File({ filename: 'riffy-test.log' })
-  ]
+    new winston.transports.File({ filename: "riffy-test.log" }),
+  ],
 });
 
 // Add custom colors for different log levels
 winston.addColors({
-  error: 'red',
-  warn: 'yellow',
-  info: 'green',
-  http: 'magenta',
-  verbose: 'cyan',
-  debug: 'blue',
-  silly: 'gray'
+  error: "red",
+  warn: "yellow",
+  info: "green",
+  http: "magenta",
+  verbose: "cyan",
+  debug: "blue",
+  silly: "gray",
 });
 
 client.riffy = new Riffy(client, nodes, {
@@ -85,7 +90,7 @@ client.on("ready", () => {
 });
 
 client.on("messageCreate", async (message) => {
-  if (!message.content.startsWith('.') || message.author.bot) return;
+  if (!message.content.startsWith(".") || message.author.bot) return;
 
   const args = message.content.slice(1).trim().split(" ");
   const command = args.shift().toLowerCase();
@@ -95,35 +100,48 @@ client.on("messageCreate", async (message) => {
 
     if (!/http(s)?:\/\//.test(searchQuery)) {
       // -> ['ytmsearch:the fat rat', 'ytmsearch:', 'the fat rat']
-      searchQuery = /(?<source>.+:)(?<query>.+)/g.exec(searchQuery)
+      searchQuery = /(?<source>.+:)(?<query>.+)/g.exec(searchQuery);
     }
 
     if (!searchQuery) return message.react("❎");
 
-    const resolveTracks = await client.riffy.resolve({ query: `${searchQuery?.[2] || searchQuery}`, source: `${searchQuery?.[1]?.slice(0, searchQuery?.[1].length - 1)}`, requester: message.member });
+    const resolveTracks = await client.riffy.resolve({
+      query: `${searchQuery?.[2] || searchQuery}`,
+      source: `${searchQuery?.[1]?.slice(0, searchQuery?.[1].length - 1)}`,
+      requester: message.member,
+    });
 
-    if (resolveTracks.loadType !== "error" || resolveTracks.loadType !== "empty") {
+    if (
+      resolveTracks.loadType !== "error" ||
+      resolveTracks.loadType !== "empty"
+    ) {
       const formattedTracks = resolveTracks.tracks.flatMap((track, i) => {
-
         return {
           name: `[${track.info.sourceName}] [${track.info.title}](${track.info.uri})`,
-          value: `by ${track?.pluginInfo?.artistUrl ? `[${track.info.author}](${track.info.artistUrl})]` : track.info.author.substring(0, 20) + "..."} - \`${track.info.length}\``
-        }
-      })
+          value: `by ${track?.pluginInfo?.artistUrl ? `[${track.info.author}](${track.info.artistUrl})]` : track.info.author.substring(0, 20) + "..."} - \`${track.info.length}\``,
+        };
+      });
 
       const embed = new EmbedBuilder()
-        .setAuthor({ name: client.user.username, iconURL: client.user.displayAvatarURL() })
+        .setAuthor({
+          name: client.user.username,
+          iconURL: client.user.displayAvatarURL(),
+        })
         .setColor("DarkButNotBlack")
-        .setFields(formattedTracks.length > 25 ? formattedTracks.splice(24) : formattedTracks)
+        .setFields(
+          formattedTracks.length > 25
+            ? formattedTracks.splice(24)
+            : formattedTracks,
+        );
 
       return message.reply({ embeds: [embed] });
     } else {
-
-      message.reply({ content: `No tracks found, loadType: \`${resolveTracks.loadType}\`` })
+      message.reply({
+        content: `No tracks found, loadType: \`${resolveTracks.loadType}\``,
+      });
 
       return;
     }
-
   }
 
   if (command === "play") {
@@ -136,18 +154,23 @@ client.on("messageCreate", async (message) => {
       deaf: true,
     });
 
-    const resolve = await client.riffy.resolve({ query: query, requester: message.author });
+    const resolve = await client.riffy.resolve({
+      query: query,
+      requester: message.author,
+    });
     const { loadType, tracks, playlistInfo } = resolve;
 
-    if (loadType === 'playlist') {
+    if (loadType === "playlist") {
       for (const track of resolve.tracks) {
         track.info.requester = message.author;
         player.queue.add(track);
       }
 
-      message.channel.send(`Added: \`${tracks.length} tracks\` from \`${playlistInfo.name}\``,);
+      message.channel.send(
+        `Added: \`${tracks.length} tracks\` from \`${playlistInfo.name}\``,
+      );
       if (!player.playing && !player.paused) return player.play();
-    } else if (loadType === 'search' || loadType === 'track') {
+    } else if (loadType === "search" || loadType === "track") {
       const track = tracks.shift();
       track.info.requester = message.author;
 
@@ -155,7 +178,7 @@ client.on("messageCreate", async (message) => {
       message.channel.send(`Added: \`${track.info.title}\``);
       if (!player.playing && !player.paused) return player.play();
     } else {
-      return message.channel.send('There are no results found.');
+      return message.channel.send("There are no results found.");
     }
   }
 
@@ -171,7 +194,8 @@ client.on("messageCreate", async (message) => {
     const player = client.riffy.players.get(message.guild.id);
     if (!player) return message.channel.send("No player found.");
 
-    if (p247Config.has(message.guild.id)) return message.channel.send("Cannot stop the player while in 24/7 mode.");
+    if (p247Config.has(message.guild.id))
+      return message.channel.send("Cannot stop the player while in 24/7 mode.");
     player.destroy();
     message.channel.send("Stopped the player.");
   }
@@ -205,7 +229,8 @@ client.on("messageCreate", async (message) => {
     if (!player) return message.channel.send("No player found.");
 
     const volume = parseInt(args[0]);
-    if (!volume || isNaN(volume)) return message.channel.send("Please provide a valid number.");
+    if (!volume || isNaN(volume))
+      return message.channel.send("Please provide a valid number.");
 
     player.setVolume(volume);
     message.channel.send(`Set the player volume to: \`${volume}\`.`);
@@ -220,10 +245,13 @@ client.on("messageCreate", async (message) => {
 
     const embed = {
       title: "Queue",
-      description: queue.map((track, i) => {
-        return `${i + 1}) ${track.info.title} | ${track.info.author}`;
-      }).join("\n").slice(0, 6000),
-      footer: { text: `Queue size: ${queue.length}` }
+      description: queue
+        .map((track, i) => {
+          return `${i + 1}) ${track.info.title} | ${track.info.author}`;
+        })
+        .join("\n")
+        .slice(0, 6000),
+      footer: { text: `Queue size: ${queue.length}` },
     };
 
     message.channel.send({ embeds: [embed] });
@@ -235,17 +263,17 @@ client.on("messageCreate", async (message) => {
     const state = args[0];
 
     if (!state || !["on", "off"].includes(state))
-      return message.channel.send(
-        "Please Provide an valid option: `on` or `off`"
-      ).then((msg) => setTimeout(msg.delete, 5_000))
+      return message.channel
+        .send("Please Provide an valid option: `on` or `off`")
+        .then((msg) => setTimeout(msg.delete, 5_000));
 
     if (state === "on") {
       player.isAutoplay = player.autoplay;
     }
 
-    player.isAutoplay = (state === "on");
-    player.set("autoplay_state", state === "on")
-    message.channel.send("Player's autoplay is set to `" + state + "`")
+    player.isAutoplay = state === "on";
+    player.set("autoplay_state", state === "on");
+    message.channel.send("Player's autoplay is set to `" + state + "`");
   }
 
   if (command === "nowplaying") {
@@ -259,7 +287,7 @@ client.on("messageCreate", async (message) => {
 
     const embed = {
       title: "Now Playing",
-      description: `${track.info.title} | ${track.info.author}`
+      description: `${track.info.title} | ${track.info.author}`,
     };
 
     message.channel.send({ embeds: [embed] });
@@ -272,15 +300,16 @@ client.on("messageCreate", async (message) => {
     const loop = args[0];
     if (!loop || !["queue", "track"].includes(loop))
       return message.channel.send(
-        "Please provide a valid loop option: `queue` or `track`."
+        "Please provide a valid loop option: `queue` or `track`.",
       );
 
     const toggleLoop = () => {
       const loopType = player.loop === loop ? "none" : loop;
       player.setLoop(loopType);
       message.channel.send(
-        `${loop.charAt(0).toUpperCase() + loop.slice(1)} loop is now ${loopType === "none" ? "disabled" : "enabled"
-        }.`
+        `${loop.charAt(0).toUpperCase() + loop.slice(1)} loop is now ${
+          loopType === "none" ? "disabled" : "enabled"
+        }.`,
       );
     };
 
@@ -424,15 +453,20 @@ client.on("messageCreate", async (message) => {
     const toggle = args[0];
 
     if (!["on", "off"].includes(toggle)) {
-      return message.reply("Please specify `on` or `off` i.e `<prefix>livelyrics on`")
+      return message.reply(
+        "Please specify `on` or `off` i.e `<prefix>livelyrics on`",
+      );
     }
 
     if (toggle === "on") await player.node.lyrics.subscribe(message.guild.id);
-    else if (toggle === "off") await player.node.lyrics.unsubscribe(message.guild.id);
+    else if (toggle === "off")
+      await player.node.lyrics.unsubscribe(message.guild.id);
 
     player.set("liveLyrics", true);
 
-    return message.reply({ content: `Live lyric is ${player.get('liveLyrics') ? "✅" : "❌"}` })
+    return message.reply({
+      content: `Live lyric is ${player.get("liveLyrics") ? "✅" : "❌"}`,
+    });
   }
 
   if (command === "eval" && args[0]) {
@@ -464,18 +498,24 @@ client.on("messageCreate", async (message) => {
     p247Config.add(message.guild.id);
     return message.reply("24/7 mode enabled.");
   }
-})
+});
 
 client.riffy.on("nodeConnect", (node) => {
-  logger.info(`[NODE] Node "${node.name}" connected, with sessionId ${node.sessionId}`);
+  logger.info(
+    `[NODE] Node "${node.name}" connected, with sessionId ${node.sessionId}`,
+  );
 });
 
 client.riffy.on("nodeDisconnect", (node, { code, reason }) => {
-  logger.info(`[NODE] Node "${node.name}" disconnected, with sessionId ${node.sessionId}. Code: ${code}, Reason: ${reason}`);
+  logger.info(
+    `[NODE] Node "${node.name}" disconnected, with sessionId ${node.sessionId}. Code: ${code}, Reason: ${reason}`,
+  );
 });
 
 client.riffy.on("nodeError", (node, error) => {
-  logger.error(`[NODE] Node "${node.name}" encountered an error: ${error.message || error}`);
+  logger.error(
+    `[NODE] Node "${node.name}" encountered an error: ${error.message || error}`,
+  );
 });
 
 client.riffy.on("nodeReconnect", (node) => {
@@ -485,12 +525,14 @@ client.riffy.on("nodeReconnect", (node) => {
 client.riffy.on("trackStart", async (player, track) => {
   const channel = client.channels.cache.get(player.textChannel);
 
-  channel.send(`\`${track.info.title} by ${track.info.author}\``)
+  channel.send(`\`${track.info.title} by ${track.info.author}\``);
 
   if (player.queue.length) {
     const nextTrack = player.queue.first;
     if (nextTrack) {
-      channel.send(`Next track: \`${nextTrack.info.title} by ${nextTrack.info.author}\``);
+      channel.send(
+        `Next track: \`${nextTrack.info.title} by ${nextTrack.info.author}\``,
+      );
       player.sendNextTrack(nextTrack);
     }
   }
@@ -517,16 +559,30 @@ client.riffy.on("queueEnd", async (player) => {
 // })
 //
 client.riffy.on("lyricsFound", (player, payload) => {
-  logger.debug(`[LYRICS] :: lyricsFound :: payload: ${inspect(payload, false, 2)}`);
+  logger.debug(
+    `[LYRICS] :: lyricsFound :: payload: ${inspect(payload, false, 2)}`,
+  );
 
   const channel = client.channels.cache.get(player.textChannel);
 
-  channel.send({
-    content: `# ${payload.title} Lyrics`,
-    embeds: [new EmbedBuilder().setTitle(`${player?.current?.info.title} Lyrics (${payload?.lyrics?.provider ?? "Unknown Provider"})`).setDescription(payload.lyrics.lines.map((line) => {
-      return `[${line?.timestamp}] ${line?.line?.trim()}`
-    }).join("\n"))]
-  }).then((msg) => player.set("lyricsMsgId", msg.id))
+  channel
+    .send({
+      content: `# ${payload.title} Lyrics`,
+      embeds: [
+        new EmbedBuilder()
+          .setTitle(
+            `${player?.current?.info.title} Lyrics (${payload?.lyrics?.provider ?? "Unknown Provider"})`,
+          )
+          .setDescription(
+            payload.lyrics.lines
+              .map((line) => {
+                return `[${line?.timestamp}] ${line?.line?.trim()}`;
+              })
+              .join("\n"),
+          ),
+      ],
+    })
+    .then((msg) => player.set("lyricsMsgId", msg.id));
 });
 
 client.riffy.on("lyricsNotFound", (player, payload) => {
@@ -538,7 +594,9 @@ client.riffy.on("lyricsNotFound", (player, payload) => {
 });
 
 client.riffy.on("lyricsLine", (player, payload) => {
-  logger.debug(`[LYRICS] :: lyricsLine :: payload: ${inspect(payload)}`, { skipped: !payload.skipped || !payload.skipped });
+  logger.debug(`[LYRICS] :: lyricsLine :: payload: ${inspect(payload)}`, {
+    skipped: !payload.skipped || !payload.skipped,
+  });
 
   if (!payload.line || payload.skipped) return;
 
@@ -546,10 +604,15 @@ client.riffy.on("lyricsLine", (player, payload) => {
 
   // bold the current line from the lyrics
   channel.messages.fetch(player.get("lyricsMsgId")).then((msg) => {
-
-    const updatedDescription = msg.embeds?.[0].data.description.toString()
-      .replace(`${payload.timestamp !== 0 ? `[${payload.timestamp}] ${payload.line?.line}` : payload.line?.line}`, "**➡️ $&**");
-    logger.debug(`[LYRICS] :: lyricsLine :: updatedDescription: ${updatedDescription}, description: ${msg.embeds?.[0].data.description}`);
+    const updatedDescription = msg.embeds?.[0].data.description
+      .toString()
+      .replace(
+        `${payload.timestamp !== 0 ? `[${payload.timestamp}] ${payload.line?.line}` : payload.line?.line}`,
+        "**➡️ $&**",
+      );
+    logger.debug(
+      `[LYRICS] :: lyricsLine :: updatedDescription: ${updatedDescription}, description: ${msg.embeds?.[0].data.description}`,
+    );
 
     msg.edit({
       content: `# ${payload.title} Lyrics (${payload.skipped})`,
@@ -558,23 +621,30 @@ client.riffy.on("lyricsLine", (player, payload) => {
       //   return `[${line.timestamp}] ${line.trim()}`
       // }).join("\n"))]
       embeds: [
-        new EmbedBuilder(msg.embeds?.[0].data)
-          .setDescription(updatedDescription)
-      ]
+        new EmbedBuilder(msg.embeds?.[0].data).setDescription(
+          updatedDescription,
+        ),
+      ],
     });
   });
 });
 
 client.riffy.on("nodeLinkEvent", (event, payload) => {
   console.log(`[NODE LINK] :: event: ${event} :: payload: ${inspect(payload)}`);
-  logger.debug(`[NODE LINK] :: event: ${event} :: payload: ${inspect(payload)}`);
-})
+  logger.debug(
+    `[NODE LINK] :: event: ${event} :: payload: ${inspect(payload)}`,
+  );
+});
 
 process.on("uncaughtException", (err, origin) =>
-  logger.error(`[EXCEPTION] [UNCAUGHT ERRORS Reporting - Exception] >> origin: ${origin} | Error: ${err.stack ?? err}`)
+  logger.error(
+    `[EXCEPTION] [UNCAUGHT ERRORS Reporting - Exception] >> origin: ${origin} | Error: ${err.stack ?? err}`,
+  ),
 );
 process.on("unhandledRejection", (err, _) =>
-  logger.error(`[EXCEPTION] [unhandled ERRORS Reporting - Rejection] >> ${err.stack}, Promise: ignored/not included`)
+  logger.error(
+    `[EXCEPTION] [unhandled ERRORS Reporting - Rejection] >> ${err.stack}, Promise: ignored/not included`,
+  ),
 );
 
 client.on("raw", (d) => {
@@ -589,26 +659,41 @@ client.on("raw", (d) => {
   // check if it's different;
 
   if (d.t === GatewayDispatchEvents.VoiceStateUpdate) {
-
-    if(d.d.user_id !== client.user.id) return;
+    if (d.d.user_id !== client.user.id) return;
 
     const player = client.riffy.players.get(d.d.guild_id);
 
-    console.log(`(${new Date().toISOString()}) [VOICE STATE UPDATE] :: ${inspect(d)}`, d.d.session_id === player?.connection?.sessionId ? "SAME SESSION" : "CHANGED SESSION", { session: player.connection.sessionId, voice: player.connection.voice });
+    console.log(
+      `(${new Date().toISOString()}) [VOICE STATE UPDATE] :: ${inspect(d)}`,
+      d.d.session_id === player?.connection?.sessionId
+        ? "SAME SESSION"
+        : "CHANGED SESSION",
+      { session: player.connection.sessionId, voice: player.connection.voice },
+    );
   } else if (d.t === GatewayDispatchEvents.VoiceServerUpdate) {
-
     const player = client.riffy.players.get(d.d.guild_id);
 
-    const hasEndpointChanged = (player.connection.voice.endpoint !== d.d.endpoint);
-    const hasTokenChanged = (player.connection.voice.token !== d.d.token);
+    const hasEndpointChanged =
+      player.connection.voice.endpoint !== d.d.endpoint;
+    const hasTokenChanged = player.connection.voice.token !== d.d.token;
 
-    console.log(`(${new Date().toISOString()}) [VOICE SERVER UPDATE] :: ${inspect(d)}`, { endpoint: hasEndpointChanged ? "YES" : "NO", token: hasTokenChanged ? "YES" : "NO", session: player.connection.sessionId, voice: player.connection.voice });
+    console.log(
+      `(${new Date().toISOString()}) [VOICE SERVER UPDATE] :: ${inspect(d)}`,
+      {
+        endpoint: hasEndpointChanged ? "YES" : "NO",
+        token: hasTokenChanged ? "YES" : "NO",
+        session: player.connection.sessionId,
+        voice: player.connection.voice,
+      },
+    );
   }
 
   client.riffy.updateVoiceState(d);
 });
 
-client.riffy.on("debug", (...m) => { logger.debug(`[RIFFY] ${m.join(' ')}`) });
+client.riffy.on("debug", (...m) => {
+  logger.debug(`[RIFFY] ${m.join(" ")}`);
+});
 
 // Token is by default retrieved from process.env.DISCORD_TOKEN, Discord.js does this internally (if nothing is given)
 client.login();

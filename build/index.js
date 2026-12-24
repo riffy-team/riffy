@@ -8,4 +8,14 @@ const { Queue } = require("./structures/Queue");
 const { Rest } = require("./structures/Rest");
 const { Track } = require("./structures/Track");
 
-module.exports = { Connection, Filters, Node, Riffy, Player, Plugin, Queue, Rest, Track };
+module.exports = {
+  Connection,
+  Filters,
+  Node,
+  Riffy,
+  Player,
+  Plugin,
+  Queue,
+  Rest,
+  Track,
+};
